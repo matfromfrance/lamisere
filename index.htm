@@ -122,7 +122,7 @@
   </div>
 
   <footer>
-    Version 1.2.0
+    Version 1.2.1
   </footer>
 
   <script>
@@ -269,9 +269,10 @@
       const zoneAnnonces = document.getElementById('inputs-annonces');
       zoneAnnonces.innerHTML = '';
 
-      for (let i = 0; i < joueurs.length; i++) {
+      // Ordre : commence par le joueur APRÈS le donneur, et finit par le donneur (i = 1 à N)
+      for (let i = 1; i <= joueurs.length; i++) {
         const jIdx = (donneurIndex + i) % joueurs.length;
-        const estDonneur = i === 0 ? ' (Donneur)' : '';
+        const estDonneur = jIdx === donneurIndex ? ' (Donneur)' : '';
         zoneAnnonces.innerHTML += `
           <div class="player-row">
             <span style="flex:1;">${joueurs[jIdx].nom}${estDonneur} :</span>
@@ -307,9 +308,10 @@
       const zoneRes = document.getElementById('inputs-resultats');
       zoneRes.innerHTML = '';
 
-      for (let i = 0; i < joueurs.length; i++) {
+      // Ordre : identique aux annonces (commence après le donneur, finit par le donneur)
+      for (let i = 1; i <= joueurs.length; i++) {
         const jIdx = (donneurIndex + i) % joueurs.length;
-        const estDonneur = i === 0 ? ' (Donneur)' : '';
+        const estDonneur = jIdx === donneurIndex ? ' (Donneur)' : '';
         zoneRes.innerHTML += `
           <div class="player-row">
             <span style="flex:1;">${joueurs[jIdx].nom}${estDonneur} (Annonce: ${annoncesTemp[jIdx]}) :</span>
