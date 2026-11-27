@@ -14,6 +14,7 @@
     button { background: #4caf50; color: white; font-weight: bold; cursor: pointer; }
     button:hover { opacity: 0.9; }
     .btn-danger { background: #ff5252; margin-top: 15px; }
+    .btn-secondary { background: #555; margin-top: 10px; }
     .player-row { display: flex; gap: 10px; margin-bottom: 8px; align-items: center; }
     .player-row input { margin: 0; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
@@ -29,11 +30,11 @@
   </style>
 </head>
 <body>
-
+ 
   <div class="content">
     <h1>La misère</h1>
     <p class="subtitle">Sauvegarde active pour que david ne brule pas :-)</p>
-
+ 
     <!-- STEP 1: CONFIGURATION -->
     <div id="step-config" class="card">
       <h2>Configuration</h2>
@@ -44,17 +45,17 @@
         onchange="genererChampsNoms()">
       
       <div id="zone-noms"></div>
-
+ 
       <button onclick="demarrerPartie()">Démarrer la partie</button>
     </div>
-
+ 
     <!-- STEP 2: CHOIX DU PREMIER DISTRIBUTEUR -->
     <div id="step-dealer" class="card hidden">
       <h2>Premier Distributeur</h2>
       <p style="text-align: center;">Qui distribue au Tour 1 ?</p>
       <div id="zone-choix-dealer"></div>
     </div>
-
+ 
     <!-- STEP 3: JEU (TOURS) -->
     <div id="step-game" class="card hidden">
       <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -62,23 +63,24 @@
         <span id="dealer-actuel" class="badge"></span>
       </div>
       <p style="text-align: center; color: #aaa;" id="info-cartes"></p>
-
+ 
       <!-- Phase Annonces -->
       <div id="phase-annonces">
         <h3>1. Annonces des plis</h3>
         <div id="inputs-annonces"></div>
         <button id="btn-valider-annonces" onclick="validerAnnonces()">Valider les annonces</button>
       </div>
-
+ 
       <!-- Phase Résultats -->
       <div id="phase-resultats" class="hidden">
         <h3>2. Plis réalisés</h3>
         <div id="inputs-resultats"></div>
         <p id="alert-resultats" class="alert-text hidden"></p>
         <button id="btn-valider-resultats" onclick="validerTour()">Valider le tour</button>
+        <button id="btn-modifier-annonces" class="btn-secondary" onclick="modifierAnnonces()">← Modifier les annonces</button>
       </div>
     </div>
-
+ 
     <!-- TABLEAU DES SCORES EN DIRECT -->
     <div id="step-scores" class="card hidden">
       <h3>Scores actuels</h3>
@@ -89,7 +91,7 @@
         <tbody id="body-scores"></tbody>
       </table>
     </div>
-
+ 
     <!-- HISTORIQUE COMPLET DES TOURS -->
     <div id="step-history" class="card hidden">
       <h3>Synthèse de la partie</h3>
@@ -106,7 +108,7 @@
       </div>
       <button onclick="reinitialiserPartie()" class="btn-danger">Réinitialiser la partie</button>
     </div>
-
+ 
     <!-- STEP 4: CLASSEMENT FINAL -->
     <div id="step-final" class="card hidden">
       <h2>🎉 Fin de la partie !</h2>
@@ -120,11 +122,11 @@
       <button onclick="reinitialiserPartie()" style="margin-top: 15px;">Nouvelle Partie</button>
     </div>
   </div>
-
+ 
   <footer>
-    Version 1.2.1
+    Version 1.3.0
   </footer>
-
+ 
   <script>
     let joueurs = [];
     let sequenceTours = [];
@@ -133,7 +135,7 @@
     let annoncesTemp = [];
     let historiqueTours = [];
     let phaseActuelle = 'annonces';
-
+ 
     // --- FONCTIONS DE SAUVEGARDE ET CHARGEMENT ---
     function sauvegarder() {
       const etat = {
@@ -147,11 +149,11 @@
       };
       localStorage.setItem('la_misere_save', JSON.stringify(etat));
     }
-
+ 
     function chargerSauvegarde() {
       const save = localStorage.getItem('la_misere_save');
       if (!save) return false;
-
+ 
       try {
         const etat = JSON.parse(save);
         joueurs = etat.joueurs;
@@ -161,7 +163,7 @@
         annoncesTemp = etat.annoncesTemp;
         historiqueTours = etat.historiqueTours;
         phaseActuelle = etat.phaseActuelle || 'annonces';
-
+ 
         document.getElementById('step-config').classList.add('hidden');
         document.getElementById('step-dealer').classList.add('hidden');
         
@@ -175,7 +177,7 @@
           preparerEnteteHistorique();
           afficherScores();
           afficherHistorique();
-
+ 
           if (phaseActuelle === 'resultats') {
             afficherPhaseResultats();
           } else {
@@ -187,14 +189,14 @@
         return false;
       }
     }
-
+ 
     function reinitialiserPartie() {
       if (confirm("Voulez-vous vraiment effacer la partie en cours ?")) {
         localStorage.removeItem('la_misere_save');
         location.reload();
       }
     }
-
+ 
     // --- LOGIQUE DU JEU ---
     function genererChampsNoms() {
       const nbInput = document.getElementById('nbJoueurs');
@@ -208,7 +210,7 @@
             onblur="if(this.value==='') this.value='Joueur ${i + 1}';">`;
       }
     }
-
+ 
     function demarrerPartie() {
       const inputs = document.querySelectorAll('.nom-joueur');
       joueurs = Array.from(inputs).map((inp, idx) => ({ 
@@ -216,24 +218,24 @@
         score: 0 
       }));
       const nbJ = joueurs.length;
-
+ 
       let maxCartes = Math.floor(52 / nbJ);
       if (52 % nbJ === 0) maxCartes -= 1;
-
+ 
       sequenceTours = [];
       for (let i = 1; i <= maxCartes; i++) sequenceTours.push(i);
       for (let i = maxCartes; i >= 1; i--) sequenceTours.push(i);
-
+ 
       document.getElementById('step-config').classList.add('hidden');
       document.getElementById('step-dealer').classList.remove('hidden');
-
+ 
       const zoneDealer = document.getElementById('zone-choix-dealer');
       zoneDealer.innerHTML = '';
       joueurs.forEach((j, idx) => {
         zoneDealer.innerHTML += `<button onclick="choisirDealer(${idx})" style="margin-bottom: 8px;">${j.nom}</button>`;
       });
     }
-
+ 
     function choisirDealer(idx) {
       donneurIndex = idx;
       document.getElementById('step-dealer').classList.add('hidden');
@@ -246,7 +248,7 @@
       afficherScores();
       sauvegarder();
     }
-
+ 
     function preparerEnteteHistorique() {
       const head = document.getElementById('head-history');
       head.innerHTML = '<th>Tour</th><th>Cartes</th>';
@@ -254,60 +256,68 @@
         head.innerHTML += `<th>${j.nom}<br><small>(Ann/Fait • Total)</small></th>`;
       });
     }
-
+ 
     function afficherTour() {
       phaseActuelle = 'annonces';
       const cartes = sequenceTours[tourIndex];
       document.getElementById('titre-tour').innerText = `Tour ${tourIndex + 1} / ${sequenceTours.length}`;
       document.getElementById('info-cartes').innerText = `Nombre de carte(s) distribuée(s) : ${cartes}`;
       document.getElementById('dealer-actuel').innerText = `Donneur : ${joueurs[donneurIndex].nom}`;
-
+ 
       document.getElementById('phase-annonces').classList.remove('hidden');
       document.getElementById('phase-resultats').classList.add('hidden');
       document.getElementById('alert-resultats').classList.add('hidden');
-
+ 
       const zoneAnnonces = document.getElementById('inputs-annonces');
       zoneAnnonces.innerHTML = '';
-
+ 
       // Ordre : commence par le joueur APRÈS le donneur, et finit par le donneur (i = 1 à N)
       for (let i = 1; i <= joueurs.length; i++) {
         const jIdx = (donneurIndex + i) % joueurs.length;
         const estDonneur = jIdx === donneurIndex ? ' (Donneur)' : '';
+        // Pré-remplit avec les annonces déjà saisies (cas du retour en arrière)
+        const valeur = Number.isInteger(annoncesTemp[jIdx]) ? annoncesTemp[jIdx] : 0;
         zoneAnnonces.innerHTML += `
           <div class="player-row">
             <span style="flex:1;">${joueurs[jIdx].nom}${estDonneur} :</span>
-            <input type="number" id="annonce-${jIdx}" min="0" max="${cartes}" value="0" style="width: 80px;"
+            <input type="number" id="annonce-${jIdx}" min="0" max="${cartes}" value="${valeur}" style="width: 80px;"
               onfocus="if(this.value==='0') this.value='';" 
               onblur="if(this.value==='') this.value='0';">
           </div>`;
       }
     }
-
+ 
     function validerAnnonces() {
       annoncesTemp = [];
       joueurs.forEach((_, idx) => {
         const val = parseInt(document.getElementById(`annonce-${idx}`).value) || 0;
         annoncesTemp[idx] = val;
       });
-
+ 
       phaseActuelle = 'resultats';
       sauvegarder();
       afficherPhaseResultats();
     }
-
+ 
+    // Retour à la saisie des annonces pour les corriger (les annonces déjà validées sont conservées)
+    function modifierAnnonces() {
+      afficherTour();
+      sauvegarder();
+    }
+ 
     function afficherPhaseResultats() {
       const cartes = sequenceTours[tourIndex];
       document.getElementById('titre-tour').innerText = `Tour ${tourIndex + 1} / ${sequenceTours.length}`;
       document.getElementById('info-cartes').innerText = `Nombre de carte(s) distribuée(s) : ${cartes}`;
       document.getElementById('dealer-actuel').innerText = `Donneur : ${joueurs[donneurIndex].nom}`;
-
+ 
       document.getElementById('phase-annonces').classList.add('hidden');
       document.getElementById('phase-resultats').classList.remove('hidden');
       document.getElementById('alert-resultats').classList.add('hidden');
-
+ 
       const zoneRes = document.getElementById('inputs-resultats');
       zoneRes.innerHTML = '';
-
+ 
       // Ordre : identique aux annonces (commence après le donneur, finit par le donneur)
       for (let i = 1; i <= joueurs.length; i++) {
         const jIdx = (donneurIndex + i) % joueurs.length;
@@ -321,37 +331,37 @@
           </div>`;
       }
     }
-
+ 
     function validerTour() {
       const cartes = sequenceTours[tourIndex];
       let sommeResultats = 0;
-
+ 
       joueurs.forEach((_, idx) => {
         const inp = document.getElementById(`resultat-${idx}`);
         sommeResultats += parseInt(inp.value) || 0;
       });
-
+ 
       const alertEl = document.getElementById('alert-resultats');
-
+ 
       if (sommeResultats !== cartes) {
         alertEl.innerText = `⚠️ Le total des plis réalisés est de ${sommeResultats}. Il doit être égal à ${cartes} !`;
         alertEl.classList.remove('hidden');
         return;
       }
-
+ 
       alertEl.classList.add('hidden');
-
+ 
       const detailsTour = [];
       joueurs.forEach((j, idx) => {
         const annonce = annoncesTemp[idx];
         const fait = parseInt(document.getElementById(`resultat-${idx}`).value) || 0;
-
+ 
         if (annonce === fait) {
           j.score += 10 + fait;
         } else {
           j.score += fait;
         }
-
+ 
         detailsTour[idx] = { 
           annonce, 
           fait, 
@@ -359,13 +369,16 @@
           scoreApres: j.score 
         };
       });
-
+ 
       historiqueTours.push({ tour: tourIndex + 1, cartes, details: detailsTour });
-
+ 
+      // Les annonces du tour sont terminées : on repart de zéro pour le tour suivant
+      annoncesTemp = [];
+ 
       afficherScores();
       afficherHistorique();
       tourIndex++;
-
+ 
       if (tourIndex < sequenceTours.length) {
         donneurIndex = (donneurIndex + 1) % joueurs.length;
         afficherTour();
@@ -375,7 +388,7 @@
       
       sauvegarder();
     }
-
+ 
     function afficherScores() {
       const tbody = document.getElementById('body-scores');
       tbody.innerHTML = '';
@@ -383,11 +396,11 @@
         tbody.innerHTML += `<tr><td>${j.nom}</td><td><strong>${j.score}</strong></td></tr>`;
       });
     }
-
+ 
     function afficherHistorique() {
       const tbody = document.getElementById('body-history');
       tbody.innerHTML = '';
-
+ 
       historiqueTours.forEach(h => {
         let row = `<tr><td><strong>N°${h.tour}</strong></td><td>${h.cartes}</td>`;
         joueurs.forEach((_, idx) => {
@@ -402,14 +415,14 @@
         tbody.innerHTML += row;
       });
     }
-
+ 
     function afficherFinDePartie() {
       document.getElementById('step-game').classList.add('hidden');
       document.getElementById('step-scores').classList.add('hidden');
       document.getElementById('step-final').classList.remove('hidden');
-
+ 
       const classement = [...joueurs].sort((a, b) => b.score - a.score);
-
+ 
       const tbody = document.getElementById('body-classement');
       tbody.innerHTML = '';
       classement.forEach((j, idx) => {
@@ -421,10 +434,11 @@
           </tr>`;
       });
     }
-
+ 
     // Initialisation
     genererChampsNoms();
     chargerSauvegarde();
   </script>
 </body>
 </html>
+ 
